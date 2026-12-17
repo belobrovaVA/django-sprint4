@@ -23,6 +23,7 @@
             {{ post.pub_date|date:"d E Y, H:i" }} | {% if post.location and post.location.is_published %}{{ post.location.name }}{% else %}Планета Земля{% endif %}<br>
             От автора <a class="text-muted" href="{% url 'blog:profile' post.author.username %}">@{{ post.author.username }}</a> в
             категории {% include "includes/category_link.html" %}
+            {% if post.edited_at %}<br>Изменено: {{ post.edited_at|date:"d E Y, H:i" }}{% endif %}
           </small>
         </h6>
         <p class="card-text">{{ post.text|linebreaksbr }}</p>

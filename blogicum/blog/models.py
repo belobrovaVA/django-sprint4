@@ -79,6 +79,12 @@ class Post(PublishedCreatedModel):
         upload_to='post_images',
         blank=True
     )
+    edited_at = models.DateTimeField(
+        'Изменено',
+        null=True,
+        blank=True,
+        editable=False
+    )
 
     class Meta:
         verbose_name = 'публикация'
@@ -112,3 +118,20 @@ class Comment(models.Model):
 
     def __str__(self):
         return self.text[:30]
+
+
+class CommentEdit(models.Model):
+    comment = models.OneToOneField(
+        Comment,
+        on_delete=models.CASCADE,
+        related_name='edit',
+        verbose_name='Комментарий'
+    )
+    edited_at = models.DateTimeField('Изменено')
+
+    class Meta:
+        verbose_name = 'правка комментария'
+        verbose_name_plural = 'Правки комментариев'
+
+    def __str__(self):
+        return f'Правка комментария {self.comment_id}'

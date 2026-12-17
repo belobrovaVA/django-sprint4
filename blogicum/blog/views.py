@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .forms import CommentForm, PostForm, UserForm
-from .models import Category, Comment, Post
+from .models import Category, Comment, CommentEdit, Post
 
 User = get_user_model()
 
@@ -46,7 +46,7 @@ def post_detail(request, post_id):
         {
             'post': post,
             'form': CommentForm(),
-            'comments': post.comments.select_related('author'),
+            'comments': post.comments.select_related('author', 'edit'),
         }
     )
 
@@ -108,7 +108,9 @@ def edit_post(request, post_id):
         instance=post
     )
     if form.is_valid():
-        form.save()
+        post = form.save(commit=False)
+        post.edited_at = timezone.now()
+        post.save()
         return redirect('blog:post_detail', post_id=post_id)
     return render(request, 'blog/create.html', {'form': form})
 
@@ -150,6 +152,10 @@ def edit_comment(request, post_id, comment_id):
     form = CommentForm(request.POST or None, instance=comment)
     if form.is_valid():
         form.save()
+        CommentEdit.objects.update_or_create(
+            comment=comment,
+            defaults={'edited_at': timezone.now()}
+        )
         return redirect('blog:post_detail', post_id=post_id)
     return render(
         request,
