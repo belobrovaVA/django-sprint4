@@ -1,4 +1,4 @@
-{% if user.is_authenticated %}
+{% if user.is_authenticated and can_comment %}
   {% load django_bootstrap5 %}
   <h5 class="mb-4">Оставить комментарий</h5>
   <form method="post" action="{% url 'blog:add_comment' post.id %}">
@@ -6,6 +6,8 @@
     {% bootstrap_form form %}
     {% bootstrap_button button_type="submit" content="Отправить" %}
   </form>
+{% elif user.is_authenticated %}
+  <p class="text-muted">Комментировать можно только опубликованные посты.</p>
 {% endif %}
 <br>
 {% for comment in comments %}

@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import models
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -93,6 +94,36 @@ class Post(PublishedCreatedModel):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_hidden(self):
+        return hasattr(self, 'hidden_mark')
+
+    @property
+    def is_public(self):
+        return (
+            self.is_published
+            and not self.is_hidden
+            and self.category is not None
+            and self.category.is_published
+            and self.pub_date <= timezone.now()
+        )
+
+
+class HiddenPost(models.Model):
+    post = models.OneToOneField(
+        Post,
+        on_delete=models.CASCADE,
+        related_name='hidden_mark',
+        verbose_name='Публикация'
+    )
+
+    class Meta:
+        verbose_name = 'скрытая автором публикация'
+        verbose_name_plural = 'Скрытые автором публикации'
+
+    def __str__(self):
+        return f'Скрыта автором: {self.post_id}'
 
 
 class Comment(models.Model):
