@@ -19,8 +19,7 @@ def get_posts(posts=Post.objects, published_only=True):
         posts = posts.filter(
             is_published=True,
             category__is_published=True,
-            pub_date__lte=timezone.now(),
-            hidden_mark__isnull=True
+            pub_date__lte=timezone.now()
         )
     return posts.annotate(
         comment_count=Count('comments')
@@ -39,10 +38,7 @@ def index(request):
 
 def post_detail(request, post_id):
     post = get_object_or_404(Post, pk=post_id)
-    can_see_all = (
-        request.user == post.author or request.user.is_superuser
-    )
-    if not can_see_all:
+    if post.author != request.user:
         post = get_object_or_404(get_posts(), pk=post_id)
     return render(
         request,
@@ -51,7 +47,6 @@ def post_detail(request, post_id):
             'post': post,
             'form': CommentForm(),
             'comments': post.comments.select_related('author', 'edit'),
-            'can_comment': post.is_public,
         }
     )
 
@@ -72,8 +67,10 @@ def category_posts(request, category_slug):
 
 def profile(request, username):
     user_profile = get_object_or_404(User, username=username)
-    see_all = request.user == user_profile or request.user.is_superuser
-    posts = get_posts(user_profile.posts, published_only=not see_all)
+    posts = get_posts(
+        user_profile.posts,
+        published_only=request.user != user_profile
+    )
     return render(
         request,
         'blog/profile.html',
@@ -97,7 +94,6 @@ def create_post(request):
         post = form.save(commit=False)
         post.author = request.user
         post.save()
-        form.set_hidden(post)
         return redirect('blog:profile', username=request.user.username)
     return render(request, 'blog/create.html', {'form': form})
 
@@ -115,7 +111,6 @@ def edit_post(request, post_id):
         post = form.save(commit=False)
         post.edited_at = timezone.now()
         post.save()
-        form.set_hidden(post)
         return redirect('blog:post_detail', post_id=post_id)
     return render(request, 'blog/create.html', {'form': form})
 
@@ -136,7 +131,7 @@ def delete_post(request, post_id):
 
 @login_required
 def add_comment(request, post_id):
-    post = get_object_or_404(get_posts(), pk=post_id)
+    post = get_object_or_404(Post, pk=post_id)
     form = CommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
